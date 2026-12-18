@@ -1,0 +1,5 @@
+# Eigene Sender-Einträge für die Bundesliga. Haben Vorrang vor dem TV-Plan von bundesliga.com.
+# Format: Datum;Sender (mit Komma getrennt);Teil eines Teamnamens
+# Beispiel: 2027-01-16;Sat.1;bayern
+# Zeile mit * = Text, wenn noch kein Sender bekannt ist (der TV-Plan erscheint immer ab Mittwoch vor dem Spieltag).
+*;Sender noch nicht bekannt (TV-Plan erscheint ab Mittwoch vor dem Spieltag)

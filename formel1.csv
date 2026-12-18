@@ -1,0 +1,5 @@
+# Sender je Formel-1-Wochenende. Datum = Renn-SONNTAG. Gilt für das ganze Wochenende (Training, Quali, Sprint, Rennen).
+# Format: Datum;Sender (mit Komma getrennt)
+# Beispiel: 2027-03-14;ServusTV, ORF 1, SRF 2
+# Zeile mit * = Text, wenn für ein Wochenende nichts eingetragen ist.
+*;Kein Free-TV eingetragen: meist nur Sky. Prüfen: ServusTV On / ORF ON (Proton AT), Play SRF (Proton CH), RTL
