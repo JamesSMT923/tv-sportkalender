@@ -22,8 +22,10 @@ F1_URL = "https://files-f1.motorsportcalendars.com/f1-calendar_p1_p2_p3_qualifyi
 MOTOGP_URL = "https://www.motorsport-total.com/motorsport-termine/termine_motogp.ics"
 TVPLAN_URL = "https://www.bundesliga.com/de/bundesliga/info/tv-plan"
 
-PAY = {"sky", "sky sport", "sky sport bundesliga", "wow", "dazn", "prime", "prime video", "amazon prime",
-       "magentasport", "magenta sport", "paramount+", "sky go"}
+PAY_ANFANG = ("sky", "wow", "dazn", "prime", "amazon", "magentasport", "magenta sport", "paramount")
+
+def ist_pay(sender):
+    return sender.strip().lower().startswith(PAY_ANFANG)
 
 warnungen = []
 
@@ -46,7 +48,7 @@ def sender_text(liste):
     liste = [x.strip() for x in liste if x.strip()]
     if not liste:
         return ""
-    if all(x.lower() in PAY for x in liste):
+    if all(ist_pay(x) for x in liste):
         return " [nur Pay-TV: " + ", ".join(liste) + "]"
     return " [" + ", ".join(liste) + "]"
 
@@ -143,7 +145,7 @@ class Text(html.parser.HTMLParser):
 MONATE = {m: i + 1 for i, m in enumerate(["januar", "februar", "märz", "april", "mai", "juni", "juli",
                                           "august", "september", "oktober", "november", "dezember"])}
 RE_DATUM = re.compile(r"(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag),\s*(\d{1,2})\.\s*([A-Za-zäÄ]+)\s+(\d{4})")
-RE_SPIEL = re.compile(r"(\d{1,2}:\d{2})\s*(?:Uhr)?\s*,\s*([^,\n]{2,40}?)\s*,\s*(\d+)\.\s*Spieltag\s*:\s*(.+?)\s+[-–]\s+(.+?)\s*\(([^)]*)\)", re.S)
+RE_SPIEL = re.compile(r"(\d{1,2}:\d{2})\s*(?:Uhr)?\s*,\s*([^,\n]{2,40}?)\s*,\s*(\d+)\.\s*Spieltag\s*:\s*(.+?)\s*[-–]\s+(.+?)\s*\(([^)]*)\)", re.S)
 
 def tvplan_lesen():
     p = Text(); p.feed(holen(TVPLAN_URL))
@@ -215,13 +217,14 @@ def bundesliga():
         heim, gast = s["team1"]["teamName"], s["team2"]["teamName"]
         uid = f"bl1-{s['matchID']}@tv-sportkalender"
         sender = None
-        kandidaten = [p for p in plan if abs((p["start"] - start).total_seconds()) < 3 * 3600]
+        def guete(p):
+            return (difflib.SequenceMatcher(None, norm(p["heim"]), norm(heim)).ratio()
+                    + difflib.SequenceMatcher(None, norm(p["gast"]), norm(gast)).ratio())
+        kandidaten = [p for p in plan if abs((p["start"] - start).total_seconds()) < 36 * 3600]
         if kandidaten:
-            best = max(kandidaten, key=lambda p: difflib.SequenceMatcher(None, norm(p["heim"]), norm(heim)).ratio()
-                       + difflib.SequenceMatcher(None, norm(p["gast"]), norm(gast)).ratio())
-            score = difflib.SequenceMatcher(None, norm(best["heim"]), norm(heim)).ratio()
-            if score > 0.5:
-                sender = best["sender"]
+            best = max(kandidaten, key=guete)
+            if guete(best) > 1.2:
+                sender = best["sender"]; best["zugeordnet"] = True
         if sender is None and uid in gemerkt:
             sender = gemerkt[uid]
         tag = start.astimezone(BERLIN).date().isoformat()
@@ -234,6 +237,9 @@ def bundesliga():
         titel = f"{heim} – {gast}" + sender_text(sender or [])
         events.append({"uid": uid, "start": start, "ende": start + dt.timedelta(hours=2), "titel": titel,
                        "beschreibung": ("Sender: " + ", ".join(sender)) if sender else (standard or "Sender noch nicht bekannt")})
+    for p in plan:
+        if not p.get("zugeordnet") and p["start"] > dt.datetime.now(BERLIN) - dt.timedelta(days=1):
+            warn(f"TV-Plan-Spiel nicht zugeordnet: {p['start']:%d.%m. %H:%M} {p['heim']} - {p['gast']} ({', '.join(p['sender'])})")
     with open(os.path.join(OUT, "bundesliga-sender.json"), "w", encoding="utf-8") as f:
         json.dump(gemerkt, f, ensure_ascii=False, indent=0)
     ics_schreiben("bundesliga.ics", "Bundesliga", events)
