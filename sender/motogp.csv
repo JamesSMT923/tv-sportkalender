@@ -1,4 +1,6 @@
-# Sender je MotoGP-Wochenende. Datum = Renn-SONNTAG. Gilt für das ganze Wochenende.
-# Format: Datum;Sender (mit Komma getrennt)
-# Beispiel: 2027-03-07;ServusTV, RTL
-*;ServusTV On (Proton AT) zeigt alle Rennen, einzelne Rennen auch RTL
+# Sender je MotoGP-Wochenende. Datum = Renn-Sonntag. Gilt für das ganze Wochenende.
+# Format: Datum;Sender (mit Komma getrennt);Notiz
+# alle = gilt für jedes Wochenende ohne eigene Zeile. ServusTV hat in Österreich die Free-TV-Rechte bis 2030 (über Proton AT).
+# RTL-Free-TV-Rennen in Deutschland: wenn veröffentlicht, als eigene Zeile, z. B. 2027-07-11;ServusTV, RTL;Sachsenring
+alle;ServusTV
+*;ServusTV On (Proton AT)
