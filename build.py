@@ -282,8 +282,7 @@ def main():
         f.write("<!doctype html><meta charset=utf-8><title>tv-sportkalender</title><h1>tv-sportkalender</h1>"
                 f"<p>Stand {stand}</p><ul><li><a href=bundesliga.ics>bundesliga.ics</a><li><a href=formel1.ics>formel1.ics</a>"
                 "<li><a href=motogp.ics>motogp.ics</a></ul>"
-                + ("<h2>Warnungen</h2><ul>" + "".join(f"<li>{w}" for w in warnungen) + "
-</ul>" if warnungen else ""))
+                + ("<h2>Warnungen</h2><ul>" + "".join(f"<li>{w}" for w in warnungen) + "</ul>" if warnungen else ""))
     with open(os.path.join(OUT, ".nojekyll"), "w") as f:
         f.write("")
     sys.exit(1 if fehler == 3 else 0)
