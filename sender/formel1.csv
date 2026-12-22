@@ -1,5 +1,29 @@
-# Sender je Formel-1-Wochenende. Datum = Renn-SONNTAG. Gilt für das ganze Wochenende (Training, Quali, Sprint, Rennen).
-# Format: Datum;Sender (mit Komma getrennt)
-# Beispiel: 2027-03-14;ServusTV, ORF 1, SRF 2
-# Zeile mit * = Text, wenn für ein Wochenende nichts eingetragen ist.
-*;Kein Free-TV eingetragen: meist nur Sky. Prüfen: ServusTV On / ORF ON (Proton AT), Play SRF (Proton CH), RTL
+# Sender je Formel-1-Wochenende. Datum = Renntag (meist Sonntag). Gilt für das ganze Wochenende (Training, Quali, Sprint, Rennen).
+# Format: Datum;Sender (mit Komma getrennt);Notiz
+# Saison 2027 vorbelegt nach offiziellem Plan von ORF und ServusTV (alle 24 Rennen live im österreichischen Free-TV, über Proton AT).
+# RTL-Free-TV-Rennen 2027 noch nicht bekannt: wenn veröffentlicht, an der Zeile ergänzen, z. B. 2027-06-06;ServusTV, RTL;Monaco
+*;Kein Free-TV eingetragen. Prüfen: ServusTV On / ORF ON (Proton AT), RTL
+2027-03-14;ORF 1;Bahrain
+2027-03-21;ServusTV;Saudi-Arabien
+2027-04-04;ServusTV;Australien
+2027-04-11;ServusTV;Japan
+2027-04-18;ORF 1;China
+2027-05-02;ServusTV;Miami
+2027-05-23;ORF 1;Kanada
+2027-06-06;ServusTV;Monaco
+2027-06-20;ORF 1;Portugal
+2027-07-04;ServusTV;Großbritannien
+2027-07-11;ORF 1;Österreich
+2027-07-25;ServusTV;Belgien
+2027-08-01;ORF 1;Ungarn
+2027-09-05;ServusTV;Italien
+2027-09-12;ORF 1;Spanien
+2027-09-26;ServusTV;Aserbaidschan
+2027-10-03;ORF 1;Türkei
+2027-10-10;ServusTV;Singapur
+2027-10-24;ORF 1;USA
+2027-10-31;ServusTV;Mexiko
+2027-11-07;ORF 1;Brasilien
+2027-11-20;ServusTV;Las Vegas
+2027-12-05;ORF 1;Katar
+2027-12-12;ServusTV;Abu Dhabi
