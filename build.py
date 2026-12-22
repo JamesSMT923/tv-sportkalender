@@ -112,7 +112,7 @@ def unesc(s):
     return s.replace("\\n", " ").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
 
 def csv_lesen(pfad):
-    """Zeilen: Datum;Sender[;Hinweis]  (Datum JJJJ-MM-TT oder * fuer Standard). # = Kommentar."""
+    """Zeilen: Datum;Sender[;Hinweis]  (Datum JJJJ-MM-TT, alle = Sender fuer jedes Wochenende, * = Text ohne Sender). # = Kommentar."""
     regeln, standard = {}, ""
     if not os.path.exists(pfad):
         return regeln, standard
@@ -257,6 +257,8 @@ def motorsport(url, datei, kalname, csvpfad, kurz):
         titel = unesc(e.get("SUMMARY", (kalname, []))[0])
         tag = start.astimezone(BERLIN).date()
         sender = next((s for d, s in renntage.items() if 0 <= (d - tag).days <= 3), None)  # gilt fuers ganze Wochenende
+        if sender is None and "alle" in regeln:  # Zeile "alle;Sender" = Standard fuer jedes Wochenende
+            sender = regeln["alle"][0][0]
         uid = unesc(e.get("UID", (f"{kurz}-{i}", []))[0])
         events.append({"uid": uid, "start": start, "ende": ende,
                        "titel": titel + sender_text(sender.split(",") if sender else []),
@@ -280,10 +282,4 @@ def main():
         f.write("<!doctype html><meta charset=utf-8><title>tv-sportkalender</title><h1>tv-sportkalender</h1>"
                 f"<p>Stand {stand}</p><ul><li><a href=bundesliga.ics>bundesliga.ics</a><li><a href=formel1.ics>formel1.ics</a>"
                 "<li><a href=motogp.ics>motogp.ics</a></ul>"
-                + ("<h2>Warnungen</h2><ul>" + "".join(f"<li>{w}" for w in warnungen) + "</ul>" if warnungen else ""))
-    with open(os.path.join(OUT, ".nojekyll"), "w") as f:
-        f.write("")
-    sys.exit(1 if fehler == 3 else 0)
-
-if __name__ == "__main__":
-    main()
+                + ("<h2>Warnungen</h2><ul>" + "".join(f"<li>{w}" for w in warnungen) + "
