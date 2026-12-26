@@ -1,0 +1,7 @@
+# Sender je Biathlon-Weltcup-Woche. Datum = Sonntag der Woche (gilt Montag bis Sonntag davor).
+# Format: Datum;Sender (mit Komma getrennt);Notiz
+# Saison 2026/27: ARD (Das Erste) und ZDF wechseln sich wochenweise ab, Eurosport 1 zeigt alle Rennen (alles frei, MagentaTV).
+# Steht fest, wer welche Woche hat, die Zeile ergänzen, z. B.: 2027-01-10;ZDF, Eurosport;Ruhpolding
+*;Sender: ARD oder ZDF (wechselt wochenweise) und Eurosport 1
+alle;ARD/ZDF, Eurosport
+2026-12-13;ARD, Eurosport;Le Grand-Bornand
