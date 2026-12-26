@@ -290,7 +290,7 @@ def biathlon_titel(c, ort):
     if not art:  # unbekannte Disziplin: englischer Text der IBU
         return f"Biathlon {ort}: {c.get('ShortDescription', '').strip()}"
     if c.get("catId") == "MX":
-        return f"Biathlon {ort}: {art} Mixed"
+        return f"Biathlon {ort}: {art}" + ("" if "Mixed" in art else " Mixed")
     return f"Biathlon {ort}: {art} {wer}" + (f" {km} km" if km and c.get("DisciplineId") != "RL" else "")
 
 def biathlon(datei="biathlon.ics", csvpfad="sender/biathlon.csv"):
