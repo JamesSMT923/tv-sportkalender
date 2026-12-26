@@ -7,6 +7,7 @@ Quellen:
               + eigene Eintraege in sender/bundesliga.csv (haben Vorrang)
   Formel 1    Termine:   f1calendar.com-Feed,  Sender: sender/formel1.csv
   MotoGP      Termine:   motorsport-total.com, Sender: sender/motogp.csv
+  Biathlon    Termine:   IBU-Datendienst biathlonresults.com (Weltcup + WM), Sender: sender/biathlon.csv
 Nur Python-Standardbibliothek. Ausgabe in den Ordner public/.
 """
 import csv, datetime as dt, difflib, html.parser, json, os, re, sys, unicodedata, urllib.request
@@ -20,6 +21,7 @@ SAISON = int(os.environ.get("SAISON", "0")) or (dt.date.today().year if dt.date.
 
 F1_URL = "https://files-f1.motorsportcalendars.com/f1-calendar_p1_p2_p3_qualifying_sprint_gp.ics"
 MOTOGP_URL = "https://www.motorsport-total.com/motorsport-termine/termine_motogp.ics"
+IBU_API = "https://biathlonresults.com/modules/sportapi/api/"
 TVPLAN_URL = "https://www.bundesliga.com/de/bundesliga/info/tv-plan"
 
 PAY_ANFANG = ("sky", "wow", "dazn", "prime", "amazon", "magentasport", "magenta sport", "paramount")
@@ -265,13 +267,64 @@ def motorsport(url, datei, kalname, csvpfad, kurz):
                        "beschreibung": ("Sender: " + sender) if sender else standard})
     ics_schreiben(datei, kalname, events)
 
+# ---------- Biathlon ----------
+BIATHLON_ART = {"SP": ("Sprint", 75), "PU": ("Verfolgung", 50), "IN": ("Einzel", 100), "SI": ("Kurzeinzel", 75),
+                "MS": ("Massenstart", 50), "RL": ("Staffel", 90), "SR": ("Single-Mixed-Staffel", 45)}
+BIATHLON_WER = {"SW": "Damen", "SM": "Herren", "MX": "Mixed"}
+
+def ibu(pfad):
+    req = urllib.request.Request(IBU_API + pfad, headers={**UA, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+def biathlon_saison(heute=None):
+    """IBU-Saison-Id: 2627 = Winter 2026/27 (ab Juli zaehlt die neue Saison)."""
+    heute = heute or dt.date.today()
+    j = heute.year if heute.month >= 7 else heute.year - 1
+    return f"{j % 100:02d}{(j + 1) % 100:02d}"
+
+def biathlon_titel(c, ort):
+    art, _ = BIATHLON_ART.get(c.get("DisciplineId", ""), (None, 0))
+    wer = BIATHLON_WER.get(c.get("catId", ""), "")
+    km = (c.get("km") or "").replace(".", ",")
+    if not art:  # unbekannte Disziplin: englischer Text der IBU
+        return f"Biathlon {ort}: {c.get('ShortDescription', '').strip()}"
+    if c.get("catId") == "MX":
+        return f"Biathlon {ort}: {art} Mixed"
+    return f"Biathlon {ort}: {art} {wer}" + (f" {km} km" if km and c.get("DisciplineId") != "RL" else "")
+
+def biathlon(datei="biathlon.ics", csvpfad="sender/biathlon.csv"):
+    regeln, standard = csv_lesen(csvpfad)
+    wochen = {dt.date.fromisoformat(k): v[0][0] for k, v in regeln.items() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", k)}
+    events = []
+    for ev in ibu(f"Events?SeasonId={biathlon_saison()}&Level=1"):
+        ort = (ev.get("ShortDescription") or "").strip()
+        for c in ibu("Competitions?EventId=" + ev["EventId"]):
+            if not c.get("StartTime") or c.get("StatusText", "").lower().startswith("cancel"):
+                continue
+            start = dt.datetime.fromisoformat(c["StartTime"].replace("Z", "+00:00"))
+            dauer = BIATHLON_ART.get(c.get("DisciplineId", ""), ("", 75))[1]
+            tag = start.astimezone(BERLIN).date()
+            # Datum in der CSV = Sonntag der Weltcup-Woche, gilt Montag bis Sonntag davor
+            sender = next((s for d, s in wochen.items() if 0 <= (d - tag).days <= 6), None)
+            if sender is None and "alle" in regeln:
+                sender = regeln["alle"][0][0]
+            events.append({"uid": c.get("RaceId", f"bt-{ev['EventId']}-{len(events)}") + "@tv-sportkalender",
+                           "start": start, "ende": start + dt.timedelta(minutes=dauer),
+                           "titel": biathlon_titel(c, ort) + sender_text(sender.split(",") if sender else []),
+                           "beschreibung": ("Sender: " + sender) if sender else standard})
+    if not events:
+        raise RuntimeError("IBU lieferte keine Rennen")
+    ics_schreiben(datei, "Biathlon", events)
+
 # ---------- Start ----------
 def main():
     os.makedirs(OUT, exist_ok=True)
     fehler = 0
     for name, datei, f in [("Bundesliga", "bundesliga.ics", bundesliga),
                     ("Formel 1", "formel1.ics", lambda: motorsport(F1_URL, "formel1.ics", "Formel 1", "sender/formel1.csv", "f1")),
-                    ("MotoGP", "motogp.ics", lambda: motorsport(MOTOGP_URL, "motogp.ics", "MotoGP", "sender/motogp.csv", "motogp"))]:
+                    ("MotoGP", "motogp.ics", lambda: motorsport(MOTOGP_URL, "motogp.ics", "MotoGP", "sender/motogp.csv", "motogp")),
+                    ("Biathlon", "biathlon.ics", biathlon)]:
         try:
             f()
         except Exception as ex:
@@ -281,11 +334,11 @@ def main():
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
         f.write("<!doctype html><meta charset=utf-8><title>tv-sportkalender</title><h1>tv-sportkalender</h1>"
                 f"<p>Stand {stand}</p><ul><li><a href=bundesliga.ics>bundesliga.ics</a><li><a href=formel1.ics>formel1.ics</a>"
-                "<li><a href=motogp.ics>motogp.ics</a></ul>"
+                "<li><a href=motogp.ics>motogp.ics</a><li><a href=biathlon.ics>biathlon.ics</a></ul>"
                 + ("<h2>Warnungen</h2><ul>" + "".join(f"<li>{w}" for w in warnungen) + "</ul>" if warnungen else ""))
     with open(os.path.join(OUT, ".nojekyll"), "w") as f:
         f.write("")
-    sys.exit(1 if fehler == 3 else 0)
+    sys.exit(1 if fehler == 4 else 0)
 
 if __name__ == "__main__":
     main()
